@@ -69,14 +69,14 @@ class _AbsenzCardState extends State<AbsenzCard> {
           ],
         ),
         Row(children: <Widget>[Expanded(child: Text(widget._absenz.subtitle))]),
-        if (widget._absenz.interna.isNotEmpty) ...[
+        if (widget._absenz.interna?.isNotEmpty == true) ...[
           ExpansionTile(
             tilePadding: .zero,
             childrenPadding: .zero,
             leading: const Icon(Icons.info_outline),
             title: const Text("Details"),
             dense: true,
-            children: [ListTile(title: Text(widget._absenz.interna))],
+            children: [ListTile(title: Text(widget._absenz.interna!))],
           ),
         ],
         if (!widget._absenz.infoOnly) ...[

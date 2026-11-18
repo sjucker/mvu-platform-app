@@ -16,6 +16,9 @@ import 'package:mvu_platform/service/firebase_messaging.dart';
 import 'package:mvu_platform/service/preference_service.dart';
 import 'package:provider/provider.dart';
 
+/// Root navigator, used to leave pushed pages when the user signs out.
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 Future<void> initFirebase() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // Pass all uncaught "fatal" errors from the framework to Crashlytics
@@ -30,6 +33,14 @@ Future<void> initFirebase() async {
   };
 
   setupMessaging();
+
+  // The auth StreamBuilder only swaps the root route. Pages pushed on top of it would
+  // stay visible after a sign-out and their backend calls would fail without a user.
+  FirebaseAuth.instance.authStateChanges().listen((user) {
+    if (user == null) {
+      navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    }
+  });
 
   await requestPermissionAndSubscribe(false);
 }
@@ -60,6 +71,7 @@ class MvuApp extends StatelessWidget {
     final themeNotifier = Provider.of<ThemeNotifier>(context);
 
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Musikverein Harmonie Urdorf',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

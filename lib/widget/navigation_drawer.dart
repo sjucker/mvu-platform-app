@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mvu_platform/constants.dart';
-import 'package:mvu_platform/page/absenzen_page.dart';
 import 'package:mvu_platform/page/change_password_page.dart';
 import 'package:mvu_platform/page/konzerte_page.dart';
 import 'package:mvu_platform/page/repertoire_page.dart';
@@ -61,24 +60,23 @@ class _MvuNavigationDrawerState extends State<MvuNavigationDrawer> {
             leading: const Icon(Icons.calendar_month),
             title: const Text('Absenzen'),
             onTap: () {
-              Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const AbsenzenPage()));
+              // the Absenzen page is the root route below the auth StreamBuilder in main.dart
+              Navigator.pop(context); // close the drawer, popUntil alone keeps it open on the root route
+              Navigator.popUntil(context, (route) => route.isFirst);
             },
           ),
           ListTile(
             leading: const Icon(Icons.queue_music),
             title: const Text('Konzerte'),
             onTap: () {
-              Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const KonzertePage()));
+              _openTopLevel(context, const KonzertePage());
             },
           ),
           ListTile(
             leading: const Icon(Icons.list),
             title: const Text('Repertoire'),
             onTap: () {
-              Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const RepertoirePage()));
+              _openTopLevel(context, const RepertoirePage());
             },
           ),
           ListTile(
@@ -93,6 +91,8 @@ class _MvuNavigationDrawerState extends State<MvuNavigationDrawer> {
             trailing: const Icon(Icons.exit_to_app),
             title: const Text('Logout'),
             onTap: () {
+              // main.dart also returns to the root route on every sign-out
+              Navigator.popUntil(context, (route) => route.isFirst);
               _firebaseAuth.signOut();
             },
           ),
@@ -100,5 +100,11 @@ class _MvuNavigationDrawerState extends State<MvuNavigationDrawer> {
         ],
       ),
     );
+  }
+
+  /// Replaces whatever is above the root route, so drawer pages do not pile up on the stack.
+  void _openTopLevel(BuildContext context, Widget page) {
+    Navigator.pop(context); // close the drawer
+    Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => page), (route) => route.isFirst);
   }
 }

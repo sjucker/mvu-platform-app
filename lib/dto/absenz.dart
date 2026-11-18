@@ -37,11 +37,11 @@ class Absenz {
   final int eventId;
   final String title;
   final String subtitle;
-  final String interna;
+  final String? interna;
   AbsenzState status;
   String? remark;
   final String simpleTitle;
-  final String location;
+  final String? location;
   final DateTime from;
   final DateTime to;
   final bool infoOnly;
