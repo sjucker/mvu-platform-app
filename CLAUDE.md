@@ -27,7 +27,7 @@ Release (from README):
 - iOS: `flutter build ipa`, then upload `build/ios/ipa/mvu_platform.ipa` with Apple Transporter. iOS plugins come from Swift Package Manager (CocoaPods is no longer used; there is no Podfile), so if the build breaks, run `flutter clean`, `flutter pub get` and build again; if packages are still stale, delete `~/Library/Developer/Xcode/DerivedData`. `permission_handler` enables iOS permissions from the usage-description keys in `ios/Runner/Info.plist`, not from Podfile macros.
 - Bump `version:` in `pubspec.yaml` (`x.y.z+build`) for each store release.
 
-Firebase config (`lib/firebase_options.dart`, `android/app/google-services.json`, `firebase.json`) is generated with `flutterfire configure --project=mvu-platform` (needs `firebase login` and `dart pub global activate flutterfire_cli`).
+Firebase config (`lib/firebase_options.dart`, `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist`, `firebase.json`) is generated with `flutterfire configure --project=mvu-platform` (needs `firebase login`, `dart pub global activate flutterfire_cli` and, on macOS, `gem install xcodeproj`). These files are gitignored and must not be committed.
 
 ## Architecture
 
