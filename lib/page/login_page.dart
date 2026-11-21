@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mvu_platform/service/passkey_service.dart';
 import 'package:passkeys/types.dart';
@@ -15,6 +16,8 @@ class _LoginPageState extends State<LoginPage> {
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+
+  bool _passkeyLoginInProgress = false;
 
   @override
   void dispose() {
@@ -66,21 +69,7 @@ class _LoginPageState extends State<LoginPage> {
                     child: FilledButton.icon(
                       icon: const Icon(Icons.key),
                       label: const Text('Mit Passkey anmelden'),
-                      onPressed: () async {
-                        try {
-                          await loginWithPasskey();
-                        } on PasskeyAuthCancelledException {
-                          // dismissed by the user
-                        } on NoCredentialsAvailableException {
-                          if (context.mounted) {
-                            showLoginError(context, 'Kein Passkey vorhanden, bitte mit Passwort anmelden');
-                          }
-                        } catch (_) {
-                          if (context.mounted) {
-                            showLoginError(context, 'Login mit Passkey fehlgeschlagen');
-                          }
-                        }
-                      },
+                      onPressed: _passkeyLoginInProgress ? null : () => _loginWithPasskey(context),
                     ),
                   ),
                   Padding(
@@ -99,6 +88,28 @@ class _LoginPageState extends State<LoginPage> {
         },
       ),
     );
+  }
+
+  Future<void> _loginWithPasskey(BuildContext context) async {
+    setState(() => _passkeyLoginInProgress = true);
+    try {
+      await loginWithPasskey();
+    } on PasskeyAuthCancelledException {
+      // dismissed by the user
+    } on NoCredentialsAvailableException {
+      if (context.mounted) {
+        showLoginError(context, 'Kein Passkey vorhanden, bitte mit Passwort anmelden');
+      }
+    } catch (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, reason: 'passkey login failed');
+      if (context.mounted) {
+        showLoginError(context, 'Login mit Passkey fehlgeschlagen');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _passkeyLoginInProgress = false);
+      }
+    }
   }
 
   void showLoginError(BuildContext context, String message) {
