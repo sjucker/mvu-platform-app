@@ -1,5 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mvu_platform/service/passkey_service.dart';
+import 'package:passkeys/types.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -13,6 +16,8 @@ class _LoginPageState extends State<LoginPage> {
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+
+  bool _passkeyLoginInProgress = false;
 
   @override
   void dispose() {
@@ -53,12 +58,19 @@ class _LoginPageState extends State<LoginPage> {
                         await _firebaseAuth.signInWithEmailAndPassword(email: _emailController.text, password: _passwordController.text);
                       } on FirebaseAuthException catch (e) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(backgroundColor: Colors.redAccent, content: Text('Login fehlgeschlagen: ${buildErrorMessage(e)}')));
+                          showLoginError(context, 'Login fehlgeschlagen: ${buildErrorMessage(e)}');
                         }
                       }
                     },
                     child: const Text('Login'),
+                  ),
+                  Padding(
+                    padding: const .only(top: 24),
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.key),
+                      label: const Text('Mit Passkey anmelden'),
+                      onPressed: _passkeyLoginInProgress ? null : () => _loginWithPasskey(context),
+                    ),
                   ),
                   Padding(
                     padding: const .only(top: 40),
@@ -76,6 +88,32 @@ class _LoginPageState extends State<LoginPage> {
         },
       ),
     );
+  }
+
+  Future<void> _loginWithPasskey(BuildContext context) async {
+    setState(() => _passkeyLoginInProgress = true);
+    try {
+      await loginWithPasskey();
+    } on PasskeyAuthCancelledException {
+      // dismissed by the user
+    } on NoCredentialsAvailableException {
+      if (context.mounted) {
+        showLoginError(context, 'Kein Passkey vorhanden, bitte mit Passwort anmelden');
+      }
+    } catch (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, reason: 'passkey login failed');
+      if (context.mounted) {
+        showLoginError(context, 'Login mit Passkey fehlgeschlagen');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _passkeyLoginInProgress = false);
+      }
+    }
+  }
+
+  void showLoginError(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: Colors.redAccent, content: Text(message)));
   }
 
   String buildErrorMessage(FirebaseAuthException e) {
