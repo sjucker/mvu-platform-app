@@ -50,6 +50,13 @@ void main() {
       expect(Absenz.fromJson(absenzJson(status: 'positive')).status, AbsenzState.unknown);
     });
 
+    test('accepts an event without interna and location', () {
+      final absenz = Absenz.fromJson({...absenzJson(), 'interna': null, 'location': null});
+
+      expect(absenz.interna, isNull);
+      expect(absenz.location, isNull);
+    });
+
     test('accepts a missing remark', () {
       expect(Absenz.fromJson(absenzJson(remark: null)).remark, isNull);
     });

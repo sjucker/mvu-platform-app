@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mvu_platform/dto/absenz.dart';
 import 'package:mvu_platform/widget/absenz_card.dart';
 
-Absenz absenz({String interna = '', bool infoOnly = false}) => Absenz(
+Absenz absenz({String? interna = '', bool infoOnly = false}) => Absenz(
   7,
   42,
   'Probe',
@@ -44,6 +44,9 @@ void main() {
 
   testWidgets('shows expandable details only when interna is set', (tester) async {
     await pumpCard(tester, absenz());
+    expect(find.text('Details'), findsNothing);
+
+    await pumpCard(tester, absenz(interna: null));
     expect(find.text('Details'), findsNothing);
 
     await pumpCard(tester, absenz(interna: 'Register Holz'));
